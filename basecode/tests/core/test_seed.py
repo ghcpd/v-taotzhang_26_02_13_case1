@@ -81,3 +81,35 @@ def test_column_hashes():
         **seed.reader().column_hashes,
         "ds": "3396890652",
     }
+
+
+def test_csv_settings_unescapes_expressions():
+    """
+    Ensure that CsvSettings handles escape sequences when values are provided as SQLGlot expressions
+    (eg, when parsed from the `csv_settings` block in a SEED model).
+    """
+
+    # Simulate parser-provided expressions (raw literal content is stored in `.this`)
+    delimiter_expr = exp.Literal.string("\\t")
+    newline_expr = exp.Literal.string("\\n")
+    backslash_expr = exp.Literal.string("\\\\")
+
+    settings = CsvSettings(
+        delimiter=delimiter_expr,
+        lineterminator=newline_expr,
+        escapechar=backslash_expr,
+    )
+
+    assert settings.delimiter == "\t"
+    assert settings.lineterminator == "\n"
+    assert settings.escapechar == "\\"
+
+    # Validate CSV parsing end-to-end with a tab-delimited payload
+    content = """name\tage\tcity\nAlice\t30\tNew York\nBob\t25\tLos Angeles"""
+    seed = Seed(content=content)
+    seed_reader = seed.reader(settings=settings)
+    df = next(seed_reader.read())
+
+    assert list(df.columns) == ["name", "age", "city"]
+    assert df.iloc[0].to_dict() == {"name": "Alice", "age": 30, "city": "New York"}
+    assert df.iloc[1].to_dict() == {"name": "Bob", "age": 25, "city": "Los Angeles"}

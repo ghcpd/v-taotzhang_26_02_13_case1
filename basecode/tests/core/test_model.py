@@ -727,6 +727,7 @@ def test_seed_csv_settings():
               csv_settings (
                 quotechar = '''',
                 escapechar = '\\',
+                delimiter = '\\t',
               ),
             ),
             columns (
@@ -740,7 +741,9 @@ def test_seed_csv_settings():
     model = load_sql_based_model(expressions, path=Path("./examples/sushi/models/test_model.sql"))
 
     assert isinstance(model.kind, SeedKind)
-    assert model.kind.csv_settings == CsvSettings(quotechar="'", escapechar="\\")
+    assert model.kind.csv_settings == CsvSettings(
+        quotechar="'", escapechar="\\", delimiter="\t"
+    )
 
 
 def test_seed_marker_substitution():

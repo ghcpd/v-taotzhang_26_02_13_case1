@@ -1,0 +1,247 @@
+User: # Bug: Tab Delimiter in Seed File CSV Settings
+
+## Problem
+
+When specifying a tab delimiter `\t` in seed file csv_settings (like `delimiter='\t'`), it doesn't work correctly. The tab character isn't being properly handled when passed to the CSV parser.
+
+For example, this model specification:
+```
+kind SEED (
+    path 'file.txt',
+    csv_settings (
+        delimiter='\t',
+    ),
+)
+```
+
+Will fail to correctly parse tab-separated files because the escape sequence isn't being converted to an actual tab character.
+
+## Goal
+
+Fix the seed file csv_settings handling so that escape sequences like `\t` (tab), `\n` (newline), and `\\` (backslash) work correctly when specified as delimiter or other string settings.
+
+## Test
+
+A test script exists that demonstrates the bug. Run it with:
+
+```bash
+python test_tab_delimiter_seed.py
+```
+
+The test currently fails. After your fix, it should pass.
+
+Also include a README.md explaining what you changed and why, and make sure the tests pass locally before submitting.
+
+
+GitHub Copilot: Created 6 todos
+
+Starting: *Inspect failing test file* (1/6)
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_13/Bugbash_workflow/goldeneye-prime/testcase/test_tab_delimiter_seed.py)
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_13/Bugbash_workflow/goldeneye-prime/basecode/sqlmesh/core/model/seed.py)
+
+Searched for text `UNESCAPED_SEQUENCES`, 4 results
+
+Searched for text `CsvSettings`, 21 results
+
+Starting: *Locate csv_settings parsing code* (2/6)
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_13/Bugbash_workflow/goldeneye-prime/basecode/sqlmesh/core/model/kind.py#430-430), lines 430 to 520
+
+Starting: *Implement escape sequence handling* (3/6)
+
+Searched for text `unescape`, 12 results
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_13/Bugbash_workflow/goldeneye-prime/basecode/tests/core/test_seed.py)
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_13/Bugbash_workflow/goldeneye-prime/basecode/tests/core/test_model.py#700-700), lines 700 to 800
+
+Ran terminal command: python testcase/test_tab_delimiter_seed.py
+Completed with input: python testcase/test_tab_delimiter_seed.py
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_13/Bugbash_workflow/goldeneye-prime/basecode/tests/core/test_model.py#1-1), lines 1 to 80
+
+Ran terminal command: python -c "from sqlglot import exp; lit=exp.Literal.string('\\t'); print(lit.this, repr(lit.this))"
+
+Ran terminal command: python -c "from sqlmesh.core import dialect as d; exprs = d.parse('MODEL (name db.seed, kind SEED (path \"../seeds/foo.csv\", csv_settings ( delimiter='\\t', ), ),);'); e = exprs.expressions[0].args['kind'].args['expressions'][-1].args['value']; print(e, type(e)); print(e.this, repr(e.this))"
+Completed with input: python -c "from sqlmesh.core import dialect as d; exprs = d.parse('MODEL (name db.seed, kind SEED (path \"../seeds/foo.csv\", csv_settings ( delimiter='\\t', ), ),);'); e = exprs.expressions[0].args['kind'].args['expressions'][-1].args['value']; print(e, type(e)); print(e.this, repr(e.this))"
+
+Ran terminal command: python -c "from sqlmesh.core import dialect as d; sql = '''MODEL ( name db.seed, kind SEED ( path '../seeds/foo.csv', csv_settings ( delimiter='\\t', ), ), );'''; exprs = d.parse(sql); kind = exprs.expressions[0].args['kind']; props = kind.args['expressions']; delim_prop = [p for p in props if p.this.this=='delimiter'][0]; e = delim_prop.args['value']; print(e, type(e)); print(e.this, repr(e.this))"
+Completed with input: python -c "from sqlmesh.core import dialect as d; sql = '''MODEL ( name db.seed, kind SEED ( path '../seeds/foo.csv', csv_settings ( delimiter='\\t', ), ), );'''; exprs = d.parse(sql); kind = exprs.expressions[0].args['kind']; props = kind.args['expressions']; delim_prop = [p for p in props if p.this.this=='delimiter'][0]; e = delim_prop.args['value']; print(e, type(e)); print(e.this, repr(e.this))"
+
+Ran terminal command: python -c "import sys, pathlib; sys.path.insert(0, r'c:/Users/v-taotzhang/26_02_13/Bugbash_workflow/goldeneye-prime/basecode'); from sqlmesh.core import dialect as d; sql = '''MODEL ( name db.seed, kind SEED ( path '../seeds/foo.csv', csv_settings ( delimiter='\\t', ), ), );'''; exprs = d.parse(sql); kind = exprs.expressions[0].args['kind']; props = kind.args['expressions']; delim_prop = [p for p in props if p.this.this=='delimiter'][0]; e = delim_prop.args['value']; print(e, type(e)); print(e.this, repr(e.this))"
+Completed with input: python -c "import sys, pathlib; sys.path.insert(0, r'c:/Users/v-taotzhang/26_02_13/Bugbash_workflow/goldeneye-prime/basecode'); from sqlmesh.core import dialect as d; sql = '''MODEL ( name db.seed, kind SEED ( path '../seeds/foo.csv', csv_settings ( delimiter='\\t', ), ), );'''; exprs = d.parse(sql); kind = exprs.expressions[0].args['kind']; props = kind.args['expressions']; delim_prop = [p for p in props if p.this.this=='delimiter'][0]; e = delim_prop.args['value']; print(e, type(e)); print(e.this, repr(e.this))"
+
+Replacing 7 lines with 8 lines in [](file:///c%3A/Users/v-taotzhang/26_02_13/Bugbash_workflow/goldeneye-prime/basecode/sqlmesh/core/model/seed.py)
+
+
+```
+
+```
+
+
+Replacing 26 lines with 59 lines in [](file:///c%3A/Users/v-taotzhang/26_02_13/Bugbash_workflow/goldeneye-prime/basecode/sqlmesh/core/model/seed.py)
+
+
+```
+
+```
+
+
+Ran terminal command: python testcase/test_tab_delimiter_seed.py
+
+Starting: *Add automated tests in repo* (4/6)
+
+Replacing 6 lines with 38 lines in [](file:///c%3A/Users/v-taotzhang/26_02_13/Bugbash_workflow/goldeneye-prime/basecode/tests/core/test_seed.py)
+
+
+```
+
+```
+
+
+Replacing 9 lines with 10 lines in [](file:///c%3A/Users/v-taotzhang/26_02_13/Bugbash_workflow/goldeneye-prime/basecode/tests/core/test_model.py)
+
+
+```
+
+```
+
+
+Replacing 2 lines with 4 lines in [](file:///c%3A/Users/v-taotzhang/26_02_13/Bugbash_workflow/goldeneye-prime/basecode/tests/core/test_model.py)
+
+
+```
+
+```
+
+
+Ran terminal command: python -m compileall basecode/sqlmesh/core/model/seed.py basecode/tests/core/test_seed.py basecode/tests/core/test_model.py
+
+Starting: *Run tests & fix issues* (5/6)
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_13/Bugbash_workflow/goldeneye-prime/basecode/setup.cfg)
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_13/Bugbash_workflow/goldeneye-prime/basecode/setup.py)
+
+Ran terminal command: pip install -e basecode
+Completed with input: pip install -e basecode
+
+Read [](file:///c%3A/Users/v-taotzhang/AppData/Roaming/Code/User/workspaceStorage/3d40d37008f256a3b0dd99dcc8e7e832/GitHub.copilot-chat/chat-session-resources/d213a374-e702-4006-99cd-cee1666d9aa1/call_2I1h5cyvIghgATSypfwfSReK__vscode-1770952225841/content.txt)
+
+Ran terminal command: pip install sqlglot==24.0.3
+
+Ran terminal command: pip install -e basecode --no-deps
+
+Ran terminal command: python -c "from sqlmesh.core import dialect as d; sql = '''MODEL ( name db.seed, kind SEED ( path '../seeds/foo.csv', csv_settings ( delimiter='\\t', ), ), );'''; exprs = d.parse(sql); kind = exprs.expressions[0].args['kind']; props = kind.args['expressions']; delim_prop = [p for p in props if p.this.this=='delimiter'][0]; e = delim_prop.args['value']; print(e, type(e)); print(e.this, repr(e.this))"
+Completed with input: python -c "from sqlmesh.core import dialect as d; sql = '''MODEL ( name db.seed, kind SEED ( path '../seeds/foo.csv', csv_settings ( delimiter='\\t', ), ), );'''; exprs = d.parse(sql); kind = exprs.expressions[0].args['kind']; props = kind.args['expressions']; delim_prop = [p for p in props if p.this.this=='delimiter'][0]; e = delim_prop.args['value']; print(e, type(e)); print(e.this, repr(e.this))"
+
+Ran terminal command: pip install astor croniter dateparser freezegun hyperscript ipywidgets jinja2 ruamel.yaml
+
+Ran terminal command: python -c "from sqlmesh.core import dialect as d; sql = '''MODEL ( name db.seed, kind SEED ( path '../seeds/foo.csv', csv_settings ( delimiter='\\t', ), ), );'''; exprs = d.parse(sql); kind = exprs.expressions[0].args['kind']; props = kind.args['expressions']; delim_prop = [p for p in props if p.this.this=='delimiter'][0]; e = delim_prop.args['value']; print(e, type(e)); print(e.this, repr(e.this))"
+Completed with input: python -c "from sqlmesh.core import dialect as d; sql = '''MODEL ( name db.seed, kind SEED ( path '../seeds/foo.csv', csv_settings ( delimiter='\\t', ), ), );'''; exprs = d.parse(sql); kind = exprs.expressions[0].args['kind']; props = kind.args['expressions']; delim_prop = [p for p in props if p.this.this=='delimiter'][0]; e = delim_prop.args['value']; print(e, type(e)); print(e.this, repr(e.this))"
+
+Ran terminal command: python -c "from sqlmesh.core import dialect as d; sql = '''MODEL ( name db.seed, kind SEED ( path '../seeds/foo.csv', csv_settings ( delimiter='\\t', ), ), );'''; exprs = d.parse(sql); print(exprs, type(exprs));"
+
+Ran terminal command: python -c "from sqlmesh.core import dialect as d; sql = '''MODEL ( name db.seed, kind SEED ( path '../seeds/foo.csv', csv_settings ( delimiter='\\t', ), ), );'''; exprs = d.parse(sql); model_expr = exprs[0]; props = model_expr.expressions; # find kind prop
+kind_prop = [p for p in props if p.this.name.lower()=='kind'][0]; kind_val = kind_prop.args['value']; csv_prop = [p for p in kind_val.expressions if p.this.name.lower()=='csv_settings'][0]; tuple_expr = csv_prop.args['value']; eq_expr = tuple_expr.expressions[0]; literal_expr = eq_expr.args['expression']; print(literal_expr, repr(literal_expr.this))"
+Completed with input: python -c "from sqlmesh.core import dialect as d; sql = '''MODEL ( name db.seed, kind SEED ( path '../seeds/foo.csv', csv_settings ( delimiter='\\t', ), ), );'''; exprs = d.parse(sql); model_expr = exprs[0]; props = model_expr.expressions; # find kind prop
+kind_prop = [p for p in props if p.this.name.lower()=='kind'][0]; kind_val = kind_prop.args['value']; csv_prop = [p for p in kind_val.expressions if p.this.name.lower()=='csv_settings'][0]; tuple_expr = csv_prop.args['value']; eq_expr = tuple_expr.expressions[0]; literal_expr = eq_expr.args['expression']; print(literal_expr, repr(literal_expr.this))"
+
+Ran terminal command: python -c "from sqlmesh.core import dialect as d; sql = '''MODEL ( name db.seed, kind SEED ( path '../seeds/foo.csv', csv_settings ( delimiter='\\t', ), ), );'''; exprs = d.parse(sql); model_expr = exprs[0]; props = model_expr.expressions; 
+for p in props:
+    print('prop', p.this, type(p.this))
+    try:
+        print('  name:', p.name)
+    except Exception as e:
+        print('  no name attr', e)
+"
+
+Ran terminal command: python -c "from sqlmesh.core import dialect as d; sql = '''MODEL ( name db.seed, kind SEED ( path '../seeds/foo.csv', csv_settings ( delimiter='\\t', ), ), );'''; exprs = d.parse(sql); model_expr = exprs[0]; props = model_expr.expressions; kind_prop = [p for p in props if p.name.lower()=='kind'][0]; kind_val = kind_prop.args['value']; csv_prop = [p for p in kind_val.expressions if p.name.lower()=='csv_settings'][0]; tuple_expr = csv_prop.args['value']; eq_expr = tuple_expr.expressions[0]; literal_expr = eq_expr.args['expression']; print(literal_expr, type(literal_expr)); print('literal.this:', repr(literal_expr.this))"
+
+Ran terminal command: pytest basecode/tests/core/test_seed.py::test_csv_settings_unescapes_expressions basecode/tests/core/test_model.py::test_seed_csv_settings -q
+Completed with input: pytest basecode/tests/core/test_seed.py::test_csv_settings_unescapes_expressions basecode/tests/core/test_model.py::test_seed_csv_settings -q
+
+Ran terminal command: pip install pytest pytest-mock pytest-asyncio
+
+Ran terminal command: pytest basecode/tests/core/test_seed.py::test_csv_settings_unescapes_expressions basecode/tests/core/test_model.py::test_seed_csv_settings -q
+Completed with input: pytest basecode/tests/core/test_seed.py::test_csv_settings_unescapes_expressions basecode/tests/core/test_model.py::test_seed_csv_settings -q
+
+Read [](file:///c%3A/Users/v-taotzhang/AppData/Roaming/Code/User/workspaceStorage/3d40d37008f256a3b0dd99dcc8e7e832/GitHub.copilot-chat/chat-session-resources/d213a374-e702-4006-99cd-cee1666d9aa1/call_al7TWxvXKqVFp5xbOeVc4L53__vscode-1770952225854/content.txt)
+
+Ran terminal command: python -c "import os; print(os.path.exists('basecode/examples/sushi/seeds/waiter_names.csv'))"
+
+Ran terminal command: cd basecode; pytest tests/core/test_model.py::test_seed_csv_settings -q
+
+Ran terminal command: cd basecode; pytest tests/core/test_seed.py::test_csv_settings_unescapes_expressions -q
+
+Completed: *Run tests & fix issues* (5/6)
+
+Created [](file:///c%3A/Users/v-taotzhang/26_02_13/Bugbash_workflow/goldeneye-prime/README.md)
+
+Completed: *Write README update* (6/6)
+
+Read [](file:///c%3A/Users/v-taotzhang/26_02_13/Bugbash_workflow/goldeneye-prime/basecode/sqlmesh/core/model/seed.py)
+
+Read changed files in [](file:///c%3A/Users/v-taotzhang/26_02_13/Bugbash_workflow/goldeneye-prime)
+
+## ✅ Summary
+- Fixed `csv_settings` so escaped literals like `'\t'`, `'\n'`, and `'\\'` are correctly unescaped before hitting `pandas.read_csv`.
+- Leveraged `sqlglot.dialects.dialect.UNESCAPED_SEQUENCES` and a small fallback decoder to keep behavior aligned with sqlglot’s own string handling.
+- Added regression tests covering both validator logic and end-to-end seed parsing; the provided reproduction script now passes.
+
+---
+
+## 🔧 Key Changes
+- seed.py
+  - Imported `UNESCAPED_SEQUENCES`.
+  - Added helper:
+
+    ```python
+    def _unescape_csv_setting(value: str) -> str:
+        # Uses UNESCAPED_SEQUENCES + unicode_escape fallback
+    ```
+
+  - Updated `CsvSettings._str_validator` to unescape when values come in as `sqlglot` expressions.
+
+- Tests added/updated:
+  - test_seed.py → `test_csv_settings_unescapes_expressions` (covers `\t`, `\n`, `\\` and full tab-delimited parsing).
+  - test_model.py → extended `test_seed_csv_settings` to include `delimiter='\\t'` in the DSL and assert it becomes `'\t'`.
+
+- Docs:
+  - New top-level README.md summarizing the fix and run instructions.
+
+---
+
+## 🧪 Tests Run
+```bash
+# Repro script (uses pydantic + pandas + sqlglot)
+python testcase/test_tab_delimiter_seed.py
+
+# Targeted unit tests (run from basecode dir so relative paths resolve)
+cd basecode
+pytest tests/core/test_seed.py::test_csv_settings_unescapes_expressions \
+       tests/core/test_model.py::test_seed_csv_settings
+```
+
+> ℹ️ If you need deps locally: `pip install sqlglot==24.0.3 astor croniter dateparser freezegun hyperscript ipywidgets jinja2 ruamel.yaml pytest pytest-mock pytest-asyncio`
+
+---
+
+## 📁 Files Touched
+- seed.py
+- test_seed.py
+- test_model.py
+- README.md (root)
+
+---
+
+## ✅ Outcome
+- `delimiter='\t'` now correctly becomes an actual tab char before CSV parsing.
+- The provided reproduction script passes, as do the new unit tests.
+- The fix is resilient to other escaped sequences (`\n`, `\\`) and only applies when values come in as `sqlglot` expressions (no behavior change for already-unescaped strings).
+
+> 🛠️ Design choice: Using `UNESCAPED_SEQUENCES` keeps our behavior consistent with sqlglot’s tokenizer, and the fallback `unicode_escape` decoder covers multi-sequence strings (`"foo\\tbar"`).
+
+Made changes.
