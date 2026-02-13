@@ -7,11 +7,43 @@ from pathlib import Path
 
 import pandas as pd
 from sqlglot import exp
+from sqlglot.dialects.dialect import UNESCAPED_SEQUENCES
 from sqlglot.optimizer.normalize_identifiers import normalize_identifiers
 
 from sqlmesh.core.model.common import parse_bool
 from sqlmesh.utils.pandas import columns_to_types_from_df
 from sqlmesh.utils.pydantic import PydanticModel, field_validator
+
+
+def _unescape_csv_setting(value: str) -> str:
+    """
+    Convert escaped sequences (eg, "\\t", "\\n", "\\\\") into their actual characters.
+
+    SQLGlot stores raw literal content in `Expression.this` without unescaping sequences,
+    so we need to normalize it before passing to downstream consumers (eg, pandas.read_csv).
+    """
+
+    if not isinstance(value, str):
+        return value  # type: ignore[return-value]
+
+    # Fast path: exact matches
+    unescaped = UNESCAPED_SEQUENCES.get(value)
+    if unescaped is not None:
+        return unescaped
+
+    # Replace occurrences for multi-character strings (eg, "foo\\tbar")
+    for seq, seq_unescaped in UNESCAPED_SEQUENCES.items():
+        if seq in value:
+            value = value.replace(seq, seq_unescaped)
+
+    # Fallback to Python-style escape decoding for completeness
+    try:
+        value = bytes(value, "utf-8").decode("unicode_escape")
+    except Exception:
+        # If decoding fails, return the best-effort value we computed above
+        pass
+
+    return value
 
 
 class CsvSettings(PydanticModel):
@@ -39,7 +71,9 @@ class CsvSettings(PydanticModel):
     def _str_validator(cls, v: t.Any) -> t.Optional[str]:
         if v is None or not isinstance(v, exp.Expression):
             return v
-        return v.this
+
+        result = v.this
+        return _unescape_csv_setting(result) if isinstance(result, str) else result
 
 
 class CsvSeedReader:
