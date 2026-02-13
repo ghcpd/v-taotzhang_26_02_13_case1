@@ -37,9 +37,30 @@ class CsvSettings(PydanticModel):
     )
     @classmethod
     def _str_validator(cls, v: t.Any) -> t.Optional[str]:
+        """Convert sqlglot string literals to Python strings and unescape common
+        backslash escape sequences (e.g. "\\t", "\\n", "\\\\").
+
+        sqlglot stores literal text in `exp.Literal.this` as the source text
+        (for example "\\t"). Previously we returned that raw text which
+        prevented CSV parsers from receiving actual tab/newline characters.
+        """
         if v is None or not isinstance(v, exp.Expression):
             return v
-        return v.this
+
+        raw = v.this
+        if not isinstance(raw, str):
+            return raw
+
+        # Prefer sqlglot's UNESCAPED_SEQUENCES mapping (keeps behavior
+        # consistent with how sqlglot represents string literals). Fall back
+        # to the 'unicode_escape' codec if an entry isn't present.
+        try:
+            from sqlglot.dialects.dialect import UNESCAPED_SEQUENCES
+
+            return UNESCAPED_SEQUENCES.get(raw, raw.encode("utf-8").decode("unicode_escape"))
+        except Exception:
+            # Fall back to the raw value if unescaping unexpectedly fails.
+            return raw
 
 
 class CsvSeedReader:

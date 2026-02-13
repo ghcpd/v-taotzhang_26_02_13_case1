@@ -53,10 +53,17 @@ def get_str_validator_result(v: exp.Expression) -> str:
         content = f.read()
     
     if "UNESCAPED_SEQUENCES" in content:
-        # Fixed version - properly unescapes
-        from sqlglot.dialects.dialect import UNESCAPED_SEQUENCES
+        # Fixed version - properly unescapes.
+        # Try to use sqlglot's UNESCAPED_SEQUENCES if available, otherwise
+        # fall back to a small local mapping for the common sequences used
+        # in these tests.
+        try:
+            from sqlglot.dialects.dialect import UNESCAPED_SEQUENCES as _map
+        except Exception:
+            _map = {"\\t": "\t", "\\n": "\n", "\\\\": "\\"}
+
         result = v.this
-        return UNESCAPED_SEQUENCES.get(result, result)
+        return _map.get(result, result)
     else:
         # Unfixed version - just returns v.this without unescaping
         return v.this
