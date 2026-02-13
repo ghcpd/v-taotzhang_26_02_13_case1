@@ -13,6 +13,16 @@ from sqlmesh.core.model.common import parse_bool
 from sqlmesh.utils.pandas import columns_to_types_from_df
 from sqlmesh.utils.pydantic import PydanticModel, field_validator
 
+# Mapping of escape sequences that should be unescaped in CSV settings
+UNESCAPED_SEQUENCES = {
+    "\\t": "\t",
+    "\\n": "\n",
+    "\\r": "\r",
+    "\\\\": "\\",
+    '\\"': '"',
+    "\\'": "'",
+}
+
 
 class CsvSettings(PydanticModel):
     """Settings for CSV seeds."""
@@ -39,7 +49,8 @@ class CsvSettings(PydanticModel):
     def _str_validator(cls, v: t.Any) -> t.Optional[str]:
         if v is None or not isinstance(v, exp.Expression):
             return v
-        return v.this
+        result = v.this
+        return UNESCAPED_SEQUENCES.get(result, result)
 
 
 class CsvSeedReader:

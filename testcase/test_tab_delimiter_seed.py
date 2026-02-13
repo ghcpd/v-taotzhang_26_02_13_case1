@@ -54,7 +54,20 @@ def get_str_validator_result(v: exp.Expression) -> str:
     
     if "UNESCAPED_SEQUENCES" in content:
         # Fixed version - properly unescapes
-        from sqlglot.dialects.dialect import UNESCAPED_SEQUENCES
+        # Import from the seed module where it's defined
+        sys.path.insert(0, str(BASECODE_PATH))
+        try:
+            from sqlmesh.core.model.seed import UNESCAPED_SEQUENCES
+        except ImportError:
+            # Fallback: create our own if not available
+            UNESCAPED_SEQUENCES = {
+                "\\t": "\t",
+                "\\n": "\n",
+                "\\r": "\r",
+                "\\\\": "\\",
+                '\\"': '"',
+                "\\'": "'",
+            }
         result = v.this
         return UNESCAPED_SEQUENCES.get(result, result)
     else:
