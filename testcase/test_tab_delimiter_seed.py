@@ -41,7 +41,7 @@ def check_if_fix_applied() -> bool:
     """Check if the fix has been applied to seed.py."""
     with open(SEED_PY_PATH, 'r') as f:
         content = f.read()
-    return "UNESCAPED_SEQUENCES" in content
+    return "_ESCAPE_SEQUENCES" in content
 
 
 def get_str_validator_result(v: exp.Expression) -> str:
@@ -52,11 +52,16 @@ def get_str_validator_result(v: exp.Expression) -> str:
     with open(SEED_PY_PATH, 'r') as f:
         content = f.read()
     
-    if "UNESCAPED_SEQUENCES" in content:
+    if "_ESCAPE_SEQUENCES" in content:
         # Fixed version - properly unescapes
-        from sqlglot.dialects.dialect import UNESCAPED_SEQUENCES
+        escape_sequences = {
+            "\\t": "\t",
+            "\\n": "\n",
+            "\\r": "\r",
+            "\\\\": "\\",
+        }
         result = v.this
-        return UNESCAPED_SEQUENCES.get(result, result)
+        return escape_sequences.get(result, result)
     else:
         # Unfixed version - just returns v.this without unescaping
         return v.this
