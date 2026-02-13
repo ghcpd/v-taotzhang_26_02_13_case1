@@ -1,0 +1,33 @@
+# Bug: Tab Delimiter in Seed File CSV Settings
+
+## Problem
+
+When specifying a tab delimiter `\t` in seed file csv_settings (like `delimiter='\t'`), it doesn't work correctly. The tab character isn't being properly handled when passed to the CSV parser.
+
+For example, this model specification:
+```
+kind SEED (
+    path 'file.txt',
+    csv_settings (
+        delimiter='\t',
+    ),
+)
+```
+
+Will fail to correctly parse tab-separated files because the escape sequence isn't being converted to an actual tab character.
+
+## Goal
+
+Fix the seed file csv_settings handling so that escape sequences like `\t` (tab), `\n` (newline), and `\\` (backslash) work correctly when specified as delimiter or other string settings.
+
+## Test
+
+A test script exists that demonstrates the bug. Run it with:
+
+```bash
+python test_tab_delimiter_seed.py
+```
+
+The test currently fails. After your fix, it should pass.
+
+Also include a README.md explaining what you changed and why, and make sure the tests pass locally before submitting.
