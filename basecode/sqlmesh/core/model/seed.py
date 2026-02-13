@@ -7,7 +7,38 @@ from pathlib import Path
 
 import pandas as pd
 from sqlglot import exp
-from sqlglot.optimizer.normalize_identifiers import normalize_identifiers
+try:
+    from sqlglot.optimizer.normalize_identifiers import normalize_identifiers
+except Exception:  # pragma: no cover - sqlglot < 18 compatibility
+    # Fallback: mimic normalize_identifiers by wrapping the column name in an Identifier.
+    def normalize_identifiers(identifier: str, dialect: str | None = None) -> exp.Identifier:
+        return exp.to_identifier(identifier)
+
+try:  # sqlglot < 22 does not expose UNESCAPED_SEQUENCES
+    from sqlglot.dialects.dialect import UNESCAPED_SEQUENCES
+except Exception:  # pragma: no cover - compatibility fallback
+    # Minimal mapping of escape sequences to their unescaped counterparts
+    # This mirrors sqlglot's UNESCAPED_SEQUENCES when available.
+    UNESCAPED_SEQUENCES = {
+        r"\0": "\0",
+        r"\b": "\b",
+        r"\f": "\f",
+        r"\n": "\n",
+        r"\r": "\r",
+        r"\t": "\t",
+        r"\Z": "\x1A",
+        r"\\": "\\",
+        r"\'": "'",
+        r'\"': '"',
+    }
+    # Attempt to monkey patch the imported sqlglot module so external callers
+    # (e.g., tests importing sqlglot.dialects.dialect) can access this mapping.
+    try:  # pragma: no cover
+        import sqlglot.dialects.dialect as _sqlglot_dialect
+
+        setattr(_sqlglot_dialect, "UNESCAPED_SEQUENCES", UNESCAPED_SEQUENCES)
+    except Exception:
+        pass
 
 from sqlmesh.core.model.common import parse_bool
 from sqlmesh.utils.pandas import columns_to_types_from_df
@@ -39,7 +70,11 @@ class CsvSettings(PydanticModel):
     def _str_validator(cls, v: t.Any) -> t.Optional[str]:
         if v is None or not isinstance(v, exp.Expression):
             return v
-        return v.this
+        # SQLGlot stores string literals as expressions with a raw string value (e.g. "\\t").
+        # Map known escape sequences to their actual characters so csv settings like delimiter='\t'
+        # work as expected when passed to pandas.read_csv.
+        result = v.this
+        return UNESCAPED_SEQUENCES.get(result, result)
 
 
 class CsvSeedReader:

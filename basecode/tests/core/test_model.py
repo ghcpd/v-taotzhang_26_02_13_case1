@@ -743,6 +743,33 @@ def test_seed_csv_settings():
     assert model.kind.csv_settings == CsvSettings(quotechar="'", escapechar="\\")
 
 
+def test_seed_csv_settings_unescape_tab():
+    expressions = d.parse(
+        """
+        MODEL (
+            name db.seed_tab,
+            kind SEED (
+              path '../seeds/waiter_names.tsv',
+              csv_settings (
+                delimiter='\\t',
+              ),
+            ),
+            columns (
+              id double,
+              alias varchar
+            )
+        );
+    """
+    )
+
+    model = load_sql_based_model(expressions, path=Path("./examples/sushi/models/test_model.sql"))
+
+    assert isinstance(model.kind, SeedKind)
+    # Ensure the escape sequence is unescaped to the actual tab character
+    assert model.kind.csv_settings is not None
+    assert model.kind.csv_settings.delimiter == "\t"
+
+
 def test_seed_marker_substitution():
     expressions = d.parse(
         """
