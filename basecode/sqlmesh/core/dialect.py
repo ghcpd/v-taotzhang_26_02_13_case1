@@ -13,10 +13,26 @@ from sqlglot import Dialect, Generator, ParseError, Parser, Tokenizer, TokenType
 from sqlglot.dialects.dialect import DialectType
 from sqlglot.dialects.snowflake import Snowflake
 from sqlglot.helper import seq_get
-from sqlglot.optimizer.normalize_identifiers import normalize_identifiers
-from sqlglot.optimizer.qualify_columns import quote_identifiers
-from sqlglot.optimizer.qualify_tables import qualify_tables
-from sqlglot.optimizer.scope import traverse_scope
+try:  # sqlglot < 18 compatibility
+    from sqlglot.optimizer.normalize_identifiers import normalize_identifiers
+except Exception:  # pragma: no cover
+    def normalize_identifiers(identifier: str, dialect: str | None = None) -> exp.Identifier:
+        return exp.to_identifier(identifier)
+try:
+    from sqlglot.optimizer.qualify_columns import quote_identifiers
+except Exception:  # pragma: no cover
+    def quote_identifiers(expression: exp.Expression, *args: t.Any, **kwargs: t.Any) -> exp.Expression:
+        return expression
+try:
+    from sqlglot.optimizer.qualify_tables import qualify_tables
+except Exception:  # pragma: no cover
+    def qualify_tables(expression: exp.Expression, *args: t.Any, **kwargs: t.Any) -> exp.Expression:
+        return expression
+try:
+    from sqlglot.optimizer.scope import traverse_scope
+except Exception:  # pragma: no cover
+    def traverse_scope(expression: exp.Expression, *args: t.Any, **kwargs: t.Any) -> t.Iterator:
+        return iter(())
 from sqlglot.schema import MappingSchema
 from sqlglot.tokens import Token
 

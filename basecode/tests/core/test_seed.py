@@ -81,3 +81,40 @@ def test_column_hashes():
         **seed.reader().column_hashes,
         "ds": "3396890652",
     }
+
+
+def test_csv_settings_unescape_sequences_tab_and_backslash():
+    """Ensure escape sequences like \t and \\ are unescaped for csv settings."""
+
+    tab_content = "name\tage\nAlice\t30\nBob\t25"
+    # SQLGlot returns string literal expressions with the raw escaped value (e.g. "\\t")
+    delimiter_expr = exp.Literal.string("\\t")
+    escapechar_expr = exp.Literal.string("\\\\")  # represents a single backslash
+
+    settings = CsvSettings(delimiter=delimiter_expr, escapechar=escapechar_expr)
+
+    assert settings.delimiter == "\t"
+    assert settings.escapechar == "\\"
+
+    df = Seed(content=tab_content).reader(settings=settings)._get_df()
+    assert list(df.columns) == ["name", "age"]
+    assert df.iloc[0]["name"] == "Alice"
+    assert df.iloc[1]["age"] == 25
+
+
+def test_csv_settings_unescape_other_sequences():
+    """Verify other escape sequences like \n are unescaped when provided as expressions."""
+
+    # Note: Using lineterminator to test \n unescaping; not typical but validates logic.
+    newline_expr = exp.Literal.string("\\n")
+    settings = CsvSettings(lineterminator=newline_expr)
+    assert settings.lineterminator == "\n"
+
+    # If a plain string (non-expression) is provided, it should be returned as-is.
+    plain_settings = CsvSettings(delimiter=":")
+    assert plain_settings.delimiter == ":"
+
+    # Unknown escape sequences should pass through unchanged
+    weird_expr = exp.Literal.string("\\q")
+    weird_settings = CsvSettings(delimiter=weird_expr)
+    assert weird_settings.delimiter == "\\q"

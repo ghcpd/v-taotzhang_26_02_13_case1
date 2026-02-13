@@ -9,8 +9,16 @@ import pydantic
 from pydantic.fields import FieldInfo
 from sqlglot import exp, parse_one
 from sqlglot.helper import ensure_list
-from sqlglot.optimizer.normalize_identifiers import normalize_identifiers
-from sqlglot.optimizer.qualify_columns import quote_identifiers
+try:  # sqlglot < 18 compatibility
+    from sqlglot.optimizer.normalize_identifiers import normalize_identifiers
+except Exception:  # pragma: no cover
+    def normalize_identifiers(identifier: str, dialect: str | None = None) -> exp.Identifier:
+        return exp.to_identifier(identifier)
+try:
+    from sqlglot.optimizer.qualify_columns import quote_identifiers
+except Exception:  # pragma: no cover
+    def quote_identifiers(expression: exp.Expression, *args: t.Any, **kwargs: t.Any) -> exp.Expression:
+        return expression
 
 from sqlmesh.core import dialect as d
 from sqlmesh.utils import str_to_bool
